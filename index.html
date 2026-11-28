@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our footwear stock</title>
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#14213d;--mute:#667085;--line:#e4dfd5;--acc:#0b6e6e}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#1a212b;--ink:#eef1f5;--mute:#98a2b3;--line:#2a3340;--acc:#2bb3a3}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:18px 14px 8px}h1{margin:0;font-size:22px}.sub{color:var(--mute);font-size:13px;margin-top:3px}
+.bar{position:sticky;top:0;background:var(--bg);padding:8px 14px 10px;z-index:5}
+input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:6px 14px 40px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-align:left;padding:0;color:inherit;font:inherit}
+.im{aspect-ratio:1;background:linear-gradient(135deg,#e8efee,#f3ece0);display:flex;align-items:center;justify-content:center;font-size:44px}
+.im img{width:100%;height:100%;object-fit:cover;display:block}
+.cb{padding:10px 12px 12px}.cb b{display:block;font-size:15px}.pr{color:var(--acc);font-weight:800;margin-top:2px}
+.sz{color:var(--mute);font-size:12.5px;margin-top:5px;line-height:1.4}
+.msg{padding:40px 20px;text-align:center;color:var(--mute)}
+#md{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:20}#md.on{display:flex}
+#bx{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;padding-bottom:20px}
+#bx .im{aspect-ratio:1;font-size:80px}.pad{padding:14px 18px}.pad h2{margin:0 0 4px}
+.pill{display:inline-block;margin:4px 6px 0 0;padding:7px 13px;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:14px}
+.x{width:calc(100% - 36px);margin:6px 18px 0;padding:13px;border:0;border-radius:14px;background:var(--line);color:var(--ink);font-size:16px;font-weight:700}
+</style></head><body>
+<header><h1 id="ttl">Our footwear stock</h1><div class="sub" id="up">Loading stock...</div></header>
+<div class="bar"><input id="q" type="search" placeholder="Search by name..." autocomplete="off"><div class="chips" id="ch"></div></div>
+<div id="out"></div>
+<div id="md"><div id="bx"></div></div>
+<script>
+var P=new URLSearchParams(location.search),DB=(P.get('d')||'').trim(),NM=(P.get('n')||'').trim();
+if(DB&&!/^https?:\/\//i.test(DB))DB='https://'+DB;DB=DB.replace(/\/+$/,'');
+var T={slipper:['Slippers','🩴'],eva:['EVA','🩴'],pu:['PU','👡'],flipflop:['Flip Flop','🩴'],crocs:['Crocs','🐊'],shoes:['Shoes','👟'],sandal:['Sandal','👡']},
+ items=[],IMG={},IV={},fg='all',ft='all',q='',asked={};
+if(NM){document.getElementById('ttl').textContent=NM;document.title=NM+' - stock'}
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function sizes(st){return Object.keys(st||{}).filter(function(k){return st[k]>0}).map(function(k){return k.slice(1).replace('p','.')}).sort(function(a,b){return parseFloat(a)-parseFloat(b)})}
+function load(){if(!DB){$('up').textContent='';$('out').innerHTML='<div class="msg">This link is incomplete. Please scan the shop QR code again.</div>';return}
+ fetch(DB+'/shoe_stock/meta.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(m){m=m||{};
+  items=Object.keys(m).map(function(id){var r=m[id];r.id=id;r.sz=sizes(r.stock);return r}).filter(function(r){return r.name&&r.sz.length}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  $('up').textContent=items.length+' designs available · updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});draw()}).catch(function(){$('up').textContent='Could not refresh. Check your internet.';if(!items.length)$('out').innerHTML='<div class="msg">Could not load the stock right now. Please try again in a moment.</div>'})}
+function draw(){var gs=[['all','All'],['g','Gents'],['l','Ladies']],ts={};items.forEach(function(i){if(fg==='all'||i.g===fg)ts[i.t]=1});
+ if(ft!=='all'&&!ts[ft])ft='all';
+ $('ch').innerHTML=gs.map(function(c){return '<button class="chip'+(fg===c[0]?' on':'')+'" data-g="'+c[0]+'">'+c[1]+'</button>'}).join('')+Object.keys(ts).map(function(k){return '<button class="chip'+(ft===k?' on':'')+'" data-t="'+k+'">'+esc((T[k]||[k])[0])+'</button>'}).join('');
+ var l=items.filter(function(i){return (fg==='all'||i.g===fg)&&(ft==='all'||i.t===ft)&&(!q||i.name.toLowerCase().indexOf(q)>=0)});
+ $('out').innerHTML=l.length?'<div class="grid">'+l.map(function(i){return '<button class="card" data-id="'+i.id+'"><div class="im" data-im="'+i.id+'">'+(IMG[i.id]?'<img src="'+IMG[i.id]+'">':(T[i.t]||[0,'👟'])[1])+'</div><div class="cb"><b>'+esc(i.name)+'</b>'+(i.price?'<div class="pr">₹'+esc(i.price)+'</div>':'')+'<div class="sz">Sizes: '+i.sz.map(esc).join(', ')+'</div></div></button>'}).join('')+'</div>':'<div class="msg">No designs found.</div>';
+ l.forEach(function(i){img(i)})}
+function img(i){var k=i.id,v=i.iv||0;if(IV[k]===v&&IMG[k]!==undefined||asked[k]===v)return;asked[k]=v;
+ fetch(DB+'/shoe_stock/img/'+k+'.json').then(function(r){return r.json()}).then(function(d){IMG[k]=d||null;IV[k]=v;if(!d)return;document.querySelectorAll('[data-im="'+k+'"]').forEach(function(e){e.innerHTML='<img src="'+d+'">'})}).catch(function(){asked[k]=-1})}
+document.addEventListener('click',function(e){var b=e.target.closest('button'),m=e.target;
+ if(m.id==='md'){$('md').classList.remove('on');return}if(!b)return;
+ if(b.dataset.g){fg=b.dataset.g;ft='all';draw()}else if(b.dataset.t){ft=b.dataset.t;draw()}
+ else if(b.dataset.id){var i=items.filter(function(x){return x.id===b.dataset.id})[0];if(!i)return;
+  $('bx').innerHTML='<div class="im">'+(IMG[i.id]?'<img src="'+IMG[i.id]+'">':(T[i.t]||[0,'👟'])[1])+'</div><div class="pad"><h2>'+esc(i.name)+'</h2><div class="sub">'+(i.g==='g'?'Gents':'Ladies')+' · '+esc((T[i.t]||[i.t])[0])+'</div>'+(i.price?'<div class="pr" style="font-size:22px;margin:6px 0">₹'+esc(i.price)+'</div>':'')+'<div class="sub" style="margin-top:10px">Sizes available</div>'+i.sz.map(function(s){return '<span class="pill">'+esc(s)+'</span>'}).join('')+'</div><button class="x" data-c="1">Close</button>';$('md').classList.add('on')}
+ else if(b.dataset.c)$('md').classList.remove('on')});
+$('q').addEventListener('input',function(){q=this.value.trim().toLowerCase();draw()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+setInterval(function(){if(!document.hidden)load()},30000);load();
+</script></body></html>
